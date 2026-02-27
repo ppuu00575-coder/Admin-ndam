@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>مهام الاداره</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+      height: 100vh;
+    }
+
+    .content {
+      flex: 1;
+      margin-right: 20px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: none;
+      background: #2196f3;
+      color: #fff;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1976d2;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      padding: 8px;
+      background: #eee;
+      margin-bottom: 5px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    li.active {
+      background: #2196f3;
+      color: #fff;
+    }
+
+    textarea, input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <button id="addPersonBtn">إضافة شخص</button>
+    <ul id="peopleList"></ul>
+  </div>
+
+  <div class="content">
+    <h2>تفاصيل الشخص</h2>
+    <div id="personDetails">اختر شخص من القائمة.</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "people_tasks_data";
+    let people = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let selectedPersonIndex = null;
+
+    const peopleList = document.getElementById("peopleList");
+    const personDetails = document.getElementById("personDetails");
+    const addPersonBtn = document.getElementById("addPersonBtn");
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+      renderPeopleList();
+    }
+
+    function renderPeopleList() {
+      peopleList.innerHTML = "";
+      people.forEach((person, index) => {
+        const li = document.createElement("li");
+        li.textContent = person.name;
+
+        if (index === selectedPersonIndex) li.classList.add("active");
+
+        li.onclick = () => {
+          selectedPersonIndex = index;
+          renderPeopleList();
+          renderPersonDetails();
+        };
+
+        peopleList.appendChild(li);
+      });
+    }
+
+    function renderPersonDetails() {
+      if (selectedPersonIndex === null) {
+        personDetails.innerHTML = "اختر شخص من القائمة.";
+        return;
+      }
+
+      const person = people[selectedPersonIndex];
+      personDetails.innerHTML = `
+        <h3>${person.name}</h3>
+        <label>المهام:</label>
+        <textarea id="tasksArea" rows="8">${person.tasks.join("\n")}</textarea>
+        <button id="saveTasksBtn">حفظ التعديلات</button>
+      `;
+
+      document.getElementById("saveTasksBtn").onclick = () => {
+        const newTasks = document.getElementById("tasksArea").value
+          .split("\n")
+          .map(t => t.trim())
+          .filter(t => t !== "");
+        people[selectedPersonIndex].tasks = newTasks;
+        saveData();
+        alert("تم حفظ المهام");
+      };
+    }
+
+    addPersonBtn.onclick = () => {
+      const action = prompt("اكتب:\n1 = إضافة شخص\n2 = حذف شخص");
+
+      if (action === "1") {
+        const code = prompt("أدخل كود الإضافة:");
+
+        if (code !== "1324") {
+          alert("أنت غير مسموح لك، اطلع برا");
+          return;
+        }
+
+        const name = prompt("اكتب اسم الشخص:");
+        if (!name) return;
+
+        const tasksText = prompt("اكتب مهامه (افصل بين كل مهمة بسطر):") || "";
+        const tasks = tasksText.split("\n").map(t => t.trim()).filter(t => t !== "");
+
+        people.push({ name, tasks });
+        saveData();
+      }
+
+      else if (action === "2") {
+        const code = prompt("أدخل كود الحذف:");
+
+        if (code !== "312") {
+          alert("الكود خاطئ، غير مسموح لك بالحذف.");
+          return;
+        }
+
+        let names = "اختر رقم الشخص للحذف:\n\n";
+        people.forEach((p, i) => {
+          names += `${i + 1} - ${p.name}\n`;
+        });
+
+        const choice = prompt(names);
+        const index = Number(choice) - 1;
+
+        if (people[index]) {
+          if (confirm(`هل تريد حذف ${people[index].name}؟`)) {
+            people.splice(index, 1);
+            selectedPersonIndex = null;
+            saveData();
+            renderPersonDetails();
+          }
+        }
+      }
+    };
+
+    renderPeopleList();
+  </script>
+
+</body>
+</html>
